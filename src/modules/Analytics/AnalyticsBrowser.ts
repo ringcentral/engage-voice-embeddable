@@ -38,12 +38,12 @@ export class AnalyticsBrowser {
     this._mixpanel.track(event, props);
   }
 
-  group(accountId) {
+  group(groupId, groupKey = 'rcAccountId') {
     if (!this._mixpanel) {
       return;
     }
-    this._mixpanel.add_group('rcAccountId', accountId);
-    this._mixpanel.set_group('rcAccountId', accountId);
+    this._mixpanel.add_group(groupKey, groupId);
+    this._mixpanel.set_group(groupKey, groupId);
   }
 
   page(name = '', data = {}) {
