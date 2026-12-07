@@ -56,7 +56,8 @@ async function getHashId(id: string | undefined, analyticsSecretKey: string): Pr
  *
  * Provides event tracking via Mixpanel with support for:
  * - User identification with hashed IDs
- * - Account group tracking
+ * - Account group tracking, by hashed (`rcAccountId`) and raw (`accountId`)
+ *   account ids
  * - Page view tracking
  * - Route navigation tracking (click/linger events)
  * - Extended props for specific events
@@ -70,6 +71,7 @@ class Analytics extends RcModule implements IAnalytics {
   private _analyticsBrowser: AnalyticsBrowser | null = null;
   private _mixpanelReady$ = new BehaviorSubject<boolean>(false);
   private _hashedAccountId: string | null = null;
+  private _accountId: string | null = null;
 
   private _useLog: boolean;
   private _enableMixpanel: boolean;
@@ -198,22 +200,29 @@ class Analytics extends RcModule implements IAnalytics {
   }
 
   /**
-   * Identify user with hashed IDs
+   * Identify user with the hashed user id, and link the account by both the
+   * hashed (`rcAccountId`) and raw (`accountId`) account ids
    */
   async identify(options: IdentifyOptions): Promise<void> {
     this.logger.info('identify~~');
     const analyticsSecretKey = this._analyticsOptions?.analyticsSecretKey;
     const hashedUserId = await getHashId(options.userId, analyticsSecretKey);
     const hashedAccountId = await getHashId(options.accountId, analyticsSecretKey);
+    const accountId = options.accountId ? String(options.accountId) : null;
     if (hashedAccountId) {
       this._hashedAccountId = hashedAccountId;
+      this._accountId = accountId;
     }
     if (!this._analyticsBrowser || !hashedUserId) return;
     this._analyticsBrowser.identify(hashedUserId, {
       rcAccountId: hashedAccountId,
+      ...(accountId ? { accountId } : {}),
     });
     if (hashedAccountId) {
       this._analyticsBrowser.group('rcAccountId', hashedAccountId);
+    }
+    if (accountId) {
+      this._analyticsBrowser.group('accountId', accountId);
     }
   }
 
@@ -222,6 +231,7 @@ class Analytics extends RcModule implements IAnalytics {
    */
   reset(): void {
     this._hashedAccountId = null;
+    this._accountId = null;
     this._analyticsBrowser?.reset();
   }
 
@@ -356,6 +366,7 @@ class Analytics extends RcModule implements IAnalytics {
       osPlatform: typeof navigator !== 'undefined' ? navigator.platform : undefined,
       externalClientId: this._analyticsOptions?.externalClientId,
       rcAccountId: this._hashedAccountId,
+      accountId: this._accountId,
     };
   }
 }

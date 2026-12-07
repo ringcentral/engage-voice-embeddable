@@ -78,7 +78,14 @@ export interface TrackProps {
   brand?: string;
   osPlatform?: string;
   externalClientId?: string;
+  /**
+   * Hashed RingCentral account id
+   */
   rcAccountId?: string | null;
+  /**
+   * Raw RingCentral account id
+   */
+  accountId?: string | null;
 }
 
 /**
