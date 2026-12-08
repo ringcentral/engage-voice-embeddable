@@ -137,6 +137,10 @@ export async function devServer() {
   const server = new WebpackDevServer({
     static: {
       directory: path.resolve(__dirname, './'),
+      // the static directory is the repo root, so watching it would watch
+      // node_modules too and exhaust the inotify watchers on CI (ENOSPC);
+      // live reload is off anyway, webpack still watches the bundle sources
+      watch: false,
     },
     devMiddleware: {
       publicPath: '/',

@@ -26,6 +26,7 @@ export class Analytics extends AnalyticsBase {
   protected _trackRouters: TrackRouter[];
   protected _segment: AnalyticsBrowser;
   protected _hashedAccountId: string | null;
+  protected _accountId: string | null;
 
   constructor(deps) {
     super(deps);
@@ -34,6 +35,7 @@ export class Analytics extends AnalyticsBase {
     }
     this._trackRouters = trackRouters;
     this._hashedAccountId = null;
+    this._accountId = null;
   }
 
   override onInitOnce() {
@@ -53,15 +55,23 @@ export class Analytics extends AnalyticsBase {
     }
   }
 
+  /**
+   * Identify user with the hashed user id, and link the account by both the
+   * hashed (`rcAccountId`) and raw (`accountId`) account ids
+   */
   identify(options) {
     const hashedAccountId = getHashId(options.accountId);
+    const accountId = options.accountId ? String(options.accountId) : null;
     this._identify({
       userId: options.userId,
       rcAccountId: hashedAccountId,
+      ...(accountId ? { accountId } : {}),
     });
-    if (options.accountId) {
+    if (accountId) {
       this._hashedAccountId = hashedAccountId;
-      this.analytics?.group(hashedAccountId);
+      this._accountId = accountId;
+      this.analytics?.group(hashedAccountId, 'rcAccountId');
+      this.analytics?.group(accountId, 'accountId');
     }
   }
 
@@ -119,6 +129,7 @@ export class Analytics extends AnalyticsBase {
       osPlatform: navigator.platform,
       externalClientId: this._deps.analyticsOptions.externalClientId,
       rcAccountId: this._hashedAccountId,
+      accountId: this._accountId,
     };
   }
 
